@@ -91,7 +91,7 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
           label="Pending · Tokens"
           value={formatCurrency(data.pendingTokenCollection)}
           subtext={`Service ${formatCurrency(data.pendingTokenServiceCharge)} · Spares ${formatCurrency(data.pendingTokenSparesAmount)} · Ready, not delivered`}
-          valueClassName="text-blue-700"
+          valueClassName="text-amber-800"
         />
       </div>
 
