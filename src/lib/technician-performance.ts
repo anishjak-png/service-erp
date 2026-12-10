@@ -1,6 +1,5 @@
 import { JobStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { resolveStoredBillSplit } from "@/lib/currency";
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 
@@ -293,7 +292,7 @@ function attributeName(job: SourceJob, view: PerformanceView) {
 }
 
 function toPerformanceJob(job: SourceJob): PerformanceJob {
-  const split = resolveStoredBillSplit(job);
+  const hasSplit = job.serviceCharge != null || job.sparesAmount != null;
   const times = benchMilliseconds(job.receivedAt, job.readyAt, job.statusHistory);
   const returned = wasReturned(job.status, job.statusHistory);
   const completed = COMPLETED_STATUSES.has(job.status) || Boolean(job.readyAt);
@@ -323,8 +322,8 @@ function toPerformanceJob(job: SourceJob): PerformanceJob {
     status: job.status,
     classification: classifyStatus(job.status),
     serviceValue: job.serviceAmount,
-    labour: split.hasSplit ? split.serviceCharge : null,
-    spares: split.hasSplit ? split.sparesAmount : null,
+    labour: hasSplit ? (job.serviceCharge ?? 0) : null,
+    spares: hasSplit ? (job.sparesAmount ?? 0) : null,
     valueMissing: job.serviceAmount == null,
     grossMs: times.grossMs,
     benchMs: times.benchMs,
