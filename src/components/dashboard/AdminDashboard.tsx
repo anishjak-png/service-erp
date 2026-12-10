@@ -16,12 +16,18 @@ type AdminDashboardProps = {
     waitingApprovalJobs: number;
     outsourcedJobs: number;
     warrantyJobs: number;
-    todayCollection: number;
-    todayServiceCharge: number;
-    todaySparesAmount: number;
-    monthlyCollection: number;
-    monthlyServiceCharge: number;
-    monthlySparesAmount: number;
+    todayJobCollection: number;
+    todayJobServiceCharge: number;
+    todayJobSparesAmount: number;
+    todayTokenCollection: number;
+    todayTokenServiceCharge: number;
+    todayTokenSparesAmount: number;
+    monthlyJobCollection: number;
+    monthlyJobServiceCharge: number;
+    monthlyJobSparesAmount: number;
+    monthlyTokenCollection: number;
+    monthlyTokenServiceCharge: number;
+    monthlyTokenSparesAmount: number;
     pendingCollection: number;
     pendingServiceCharge: number;
     pendingSparesAmount: number;
@@ -49,15 +55,27 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         <StatCard
-          label="Today's Collection"
-          value={formatCurrency(data.todayCollection)}
-          subtext={`Service ${formatCurrency(data.todayServiceCharge)} · Spares ${formatCurrency(data.todaySparesAmount)}`}
+          label="Today · Jobs"
+          value={formatCurrency(data.todayJobCollection)}
+          subtext={`Service ${formatCurrency(data.todayJobServiceCharge)} · Spares ${formatCurrency(data.todayJobSparesAmount)}`}
           valueClassName="text-emerald-800"
         />
         <StatCard
-          label="Monthly Collection"
-          value={formatCurrency(data.monthlyCollection)}
-          subtext={`Service ${formatCurrency(data.monthlyServiceCharge)} · Spares ${formatCurrency(data.monthlySparesAmount)}`}
+          label="Today · Tokens"
+          value={formatCurrency(data.todayTokenCollection)}
+          subtext={`Service ${formatCurrency(data.todayTokenServiceCharge)} · Spares ${formatCurrency(data.todayTokenSparesAmount)}`}
+          valueClassName="text-emerald-800"
+        />
+        <StatCard
+          label="Month · Jobs"
+          value={formatCurrency(data.monthlyJobCollection)}
+          subtext={`Service ${formatCurrency(data.monthlyJobServiceCharge)} · Spares ${formatCurrency(data.monthlyJobSparesAmount)}`}
+          valueClassName="text-emerald-800"
+        />
+        <StatCard
+          label="Month · Tokens"
+          value={formatCurrency(data.monthlyTokenCollection)}
+          subtext={`Service ${formatCurrency(data.monthlyTokenServiceCharge)} · Spares ${formatCurrency(data.monthlyTokenSparesAmount)}`}
           valueClassName="text-emerald-800"
         />
         <StatCard

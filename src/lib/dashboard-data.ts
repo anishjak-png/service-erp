@@ -71,6 +71,7 @@ function sortReadyForPickup<T extends { jobNumber: string }>(jobs: T[]): T[] {
 }
 
 async function sumDeliveredSplits(
+  table: "JobCard" | "TokenCard",
   tenantId: string,
   start: Date,
   end: Date
@@ -79,29 +80,54 @@ async function sumDeliveredSplits(
   serviceChargeTotal: number;
   sparesAmountTotal: number;
 }> {
-  const rows = await prisma.$queryRaw<
-    Array<{ total: number; service: number; spares: number }>
-  >`
-    SELECT
-      COALESCE(SUM("serviceAmount"), 0)::float AS total,
-      COALESCE(SUM(
-        CASE WHEN "serviceCharge" IS NOT NULL OR "sparesAmount" IS NOT NULL
-          THEN COALESCE("serviceCharge", 0)
-          ELSE COALESCE("serviceAmount", 0)
-        END
-      ), 0)::float AS service,
-      COALESCE(SUM(
-        CASE WHEN "serviceCharge" IS NOT NULL OR "sparesAmount" IS NOT NULL
-          THEN COALESCE("sparesAmount", 0)
-          ELSE 0
-        END
-      ), 0)::float AS spares
-    FROM "JobCard"
-    WHERE "tenantId" = ${tenantId}
-      AND status = 'Delivered'
-      AND "deliveredAt" >= ${start}
-      AND "deliveredAt" < ${end}
-  `;
+  const rows =
+    table === "JobCard"
+      ? await prisma.$queryRaw<
+          Array<{ total: number; service: number; spares: number }>
+        >`
+          SELECT
+            COALESCE(SUM("serviceAmount"), 0)::float AS total,
+            COALESCE(SUM(
+              CASE WHEN "serviceCharge" IS NOT NULL OR "sparesAmount" IS NOT NULL
+                THEN COALESCE("serviceCharge", 0)
+                ELSE COALESCE("serviceAmount", 0)
+              END
+            ), 0)::float AS service,
+            COALESCE(SUM(
+              CASE WHEN "serviceCharge" IS NOT NULL OR "sparesAmount" IS NOT NULL
+                THEN COALESCE("sparesAmount", 0)
+                ELSE 0
+              END
+            ), 0)::float AS spares
+          FROM "JobCard"
+          WHERE "tenantId" = ${tenantId}
+            AND status = 'Delivered'
+            AND "deliveredAt" >= ${start}
+            AND "deliveredAt" < ${end}
+        `
+      : await prisma.$queryRaw<
+          Array<{ total: number; service: number; spares: number }>
+        >`
+          SELECT
+            COALESCE(SUM("serviceAmount"), 0)::float AS total,
+            COALESCE(SUM(
+              CASE WHEN "serviceCharge" IS NOT NULL OR "sparesAmount" IS NOT NULL
+                THEN COALESCE("serviceCharge", 0)
+                ELSE COALESCE("serviceAmount", 0)
+              END
+            ), 0)::float AS service,
+            COALESCE(SUM(
+              CASE WHEN "serviceCharge" IS NOT NULL OR "sparesAmount" IS NOT NULL
+                THEN COALESCE("sparesAmount", 0)
+                ELSE 0
+              END
+            ), 0)::float AS spares
+          FROM "TokenCard"
+          WHERE "tenantId" = ${tenantId}
+            AND status = 'Delivered'
+            AND "deliveredAt" >= ${start}
+            AND "deliveredAt" < ${end}
+        `;
   const row = rows[0];
   return {
     totalCollection: Number(row?.total ?? 0),
@@ -237,13 +263,15 @@ async function getCachedCollection(tenantId: string) {
   const { monthStart, nextMonth } = monthRange();
   return unstable_cache(
     async () => {
-      const [todaySplit, monthlySplit] = await Promise.all([
-        sumDeliveredSplits(tenantId, today, tomorrow),
-        sumDeliveredSplits(tenantId, monthStart, nextMonth),
+      const [todayJobs, todayTokens, monthJobs, monthTokens] = await Promise.all([
+        sumDeliveredSplits("JobCard", tenantId, today, tomorrow),
+        sumDeliveredSplits("TokenCard", tenantId, today, tomorrow),
+        sumDeliveredSplits("JobCard", tenantId, monthStart, nextMonth),
+        sumDeliveredSplits("TokenCard", tenantId, monthStart, nextMonth),
       ]);
-      return { todaySplit, monthlySplit };
+      return { todayJobs, todayTokens, monthJobs, monthTokens };
     },
-    ["dashboard-admin-money", tenantId, day],
+    ["dashboard-admin-money-v2", tenantId, day],
     { revalidate: 30, tags: [dashboardTag(tenantId)] }
   )();
 }
@@ -271,12 +299,18 @@ export async function getAdminDashboardData(tenantId: string) {
     returnJobs: board.returnJobs,
     outsourcedJobs: board.outsourcedJobs,
     warrantyJobs: board.warrantyJobs,
-    todayCollection: money.todaySplit.totalCollection,
-    todayServiceCharge: money.todaySplit.serviceChargeTotal,
-    todaySparesAmount: money.todaySplit.sparesAmountTotal,
-    monthlyCollection: money.monthlySplit.totalCollection,
-    monthlyServiceCharge: money.monthlySplit.serviceChargeTotal,
-    monthlySparesAmount: money.monthlySplit.sparesAmountTotal,
+    todayJobCollection: money.todayJobs.totalCollection,
+    todayJobServiceCharge: money.todayJobs.serviceChargeTotal,
+    todayJobSparesAmount: money.todayJobs.sparesAmountTotal,
+    todayTokenCollection: money.todayTokens.totalCollection,
+    todayTokenServiceCharge: money.todayTokens.serviceChargeTotal,
+    todayTokenSparesAmount: money.todayTokens.sparesAmountTotal,
+    monthlyJobCollection: money.monthJobs.totalCollection,
+    monthlyJobServiceCharge: money.monthJobs.serviceChargeTotal,
+    monthlyJobSparesAmount: money.monthJobs.sparesAmountTotal,
+    monthlyTokenCollection: money.monthTokens.totalCollection,
+    monthlyTokenServiceCharge: money.monthTokens.serviceChargeTotal,
+    monthlyTokenSparesAmount: money.monthTokens.sparesAmountTotal,
     pendingCollection: readySplit.totalCollection,
     pendingServiceCharge: readySplit.serviceChargeTotal,
     pendingSparesAmount: readySplit.sparesAmountTotal,
