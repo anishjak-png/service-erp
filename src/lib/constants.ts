@@ -1,3 +1,6 @@
+/** Product and warranty photos are removed this many days after delivery. */
+export const PHOTO_RETENTION_DAYS = 7;
+
 export const APP_NAME = "Service ERP";
 export const SHOP_NAME = process.env.NEXT_PUBLIC_SHOP_NAME ?? "Your Shop";
 export const SHOP_PHONE = process.env.NEXT_PUBLIC_SHOP_PHONE ?? "";

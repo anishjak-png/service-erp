@@ -16,7 +16,7 @@ const sessionFreePaths = new Set([
   "/shop-login",
 ]);
 
-const sessionFreePrefixes = ["/j/", "/api/track", "/api/webhooks"];
+const sessionFreePrefixes = ["/j/", "/api/track", "/api/webhooks", "/api/cron"];
 
 const publicPaths = new Set([
   "/",

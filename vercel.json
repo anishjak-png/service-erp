@@ -1,5 +1,11 @@
 {
   "regions": ["bom1"],
+  "crons": [
+    {
+      "path": "/api/cron/purge-delivered-photos",
+      "schedule": "30 18 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/service-erp.apk",

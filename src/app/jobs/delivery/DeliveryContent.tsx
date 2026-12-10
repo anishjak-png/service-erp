@@ -6,7 +6,13 @@ import { JobListCard } from "@/components/JobListCard";
 import { JobStatusBadge } from "@/components/JobStatusBadge";
 import type { DeliveryContactStatus } from "@prisma/client";
 import { formatDoneDatestamp } from "@/lib/jobs";
-import { fastGet, peekFastCache, invalidateJobCaches, peekStaleCache } from "@/lib/fast-fetch";
+import {
+  fastGet,
+  peekFastCache,
+  invalidateFastCache,
+  invalidateJobCaches,
+  peekStaleCache,
+} from "@/lib/fast-fetch";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -67,6 +73,10 @@ function matchesQuery(row: DeliveryJob, q: string) {
 
 const DELIVERY_STATUSES = new Set(["Ready", "Return"]);
 
+function isUndeliveredPickup(status: string) {
+  return status !== "Delivered" && DELIVERY_STATUSES.has(status);
+}
+
 export default function DeliveryContent() {
   const searchParams = useSearchParams();
   const { role } = useAuth();
@@ -89,7 +99,7 @@ export default function DeliveryContent() {
       peekFastCache<DeliveryJob[]>(url, 60_000) ??
       peekStaleCache<DeliveryJob[]>(url);
     if (Array.isArray(warm)) {
-      setResults(warm.filter((j) => DELIVERY_STATUSES.has(j.status)));
+      setResults(warm.filter((j) => isUndeliveredPickup(j.status)));
       setLoading(false);
     } else {
       setLoading(true);
@@ -100,13 +110,15 @@ export default function DeliveryContent() {
       fastGet<DeliveryToken[] | { error?: string }>(tokensUrl, { ttlMs: 15_000 }),
     ]);
     const jobs = Array.isArray(data)
-      ? data.filter((j) => DELIVERY_STATUSES.has(j.status)).map((j) => ({
-          ...j,
-          kind: "job" as const,
-        }))
+      ? data
+          .filter((j) => isUndeliveredPickup(j.status))
+          .map((j) => ({
+            ...j,
+            kind: "job" as const,
+          }))
       : [];
     const readyTokens = Array.isArray(tokens)
-      ? tokens.filter((t) => t.status === "Ready").map(tokenToDeliveryJob)
+      ? tokens.filter((t) => isUndeliveredPickup(t.status)).map(tokenToDeliveryJob)
       : [];
     const needle = q.trim();
     setResults(
@@ -164,6 +176,7 @@ export default function DeliveryContent() {
 
     if (res.ok) {
       invalidateJobCaches();
+      invalidateFastCache("/api/tokens");
       setResults((prev) => prev.filter((j) => j.id !== job.id));
       setSuccessMsg(`${job.jobNumber} marked as delivered`);
     } else {
@@ -200,14 +213,14 @@ export default function DeliveryContent() {
       ) : results.length === 0 ? (
         <p className="text-center text-sm text-slate-500">
           {hasSearch
-            ? "No ready jobs or tokens for this search"
-            : "No jobs or tokens ready for delivery"}
+            ? "No undelivered jobs or tokens for this search"
+            : "No undelivered jobs or tokens"}
         </p>
       ) : (
         <div className="space-y-2">
           {!hasSearch && (
             <p className="text-xs text-slate-500">
-              {results.length} ready for pickup
+              {results.length} undelivered
             </p>
           )}
           {results.map((job) => {
@@ -243,13 +256,14 @@ export default function DeliveryContent() {
                     : (result) => handleCallLogged(job.id, result)
                 }
                 badge={
-                  job.kind === "token" ? (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                      Token
-                    </span>
-                  ) : (
+                  <>
+                    {job.kind === "token" ? (
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                        Token
+                      </span>
+                    ) : null}
                     <JobStatusBadge status={job.status} />
-                  )
+                  </>
                 }
                 footer={
                   <button
@@ -257,7 +271,7 @@ export default function DeliveryContent() {
                     disabled={deliveringId === job.id}
                     className="w-full rounded-md bg-emerald-600 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                   >
-                    {deliveringId === job.id ? "Updating…" : "Delivered"}
+                    {deliveringId === job.id ? "Updating…" : "Mark delivered"}
                   </button>
                 }
               />
