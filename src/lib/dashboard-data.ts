@@ -281,10 +281,8 @@ export async function getAdminDashboardData(tenantId: string) {
     getDashboardBoard(tenantId),
     getCachedCollection(tenantId),
   ]);
-  const readySplit = sumBillSplits([
-    ...board.readyRows,
-    ...board.readyTokensRows,
-  ]);
+  const pendingJobsSplit = sumBillSplits(board.readyRows);
+  const pendingTokensSplit = sumBillSplits(board.readyTokensRows);
 
   return {
     todayJobs: board.todayJobs,
@@ -311,9 +309,12 @@ export async function getAdminDashboardData(tenantId: string) {
     monthlyTokenCollection: money.monthTokens.totalCollection,
     monthlyTokenServiceCharge: money.monthTokens.serviceChargeTotal,
     monthlyTokenSparesAmount: money.monthTokens.sparesAmountTotal,
-    pendingCollection: readySplit.totalCollection,
-    pendingServiceCharge: readySplit.serviceChargeTotal,
-    pendingSparesAmount: readySplit.sparesAmountTotal,
+    pendingJobCollection: pendingJobsSplit.totalCollection,
+    pendingJobServiceCharge: pendingJobsSplit.serviceChargeTotal,
+    pendingJobSparesAmount: pendingJobsSplit.sparesAmountTotal,
+    pendingTokenCollection: pendingTokensSplit.totalCollection,
+    pendingTokenServiceCharge: pendingTokensSplit.serviceChargeTotal,
+    pendingTokenSparesAmount: pendingTokensSplit.sparesAmountTotal,
     readyForPickup: mapReadyPickup(board),
   };
 }

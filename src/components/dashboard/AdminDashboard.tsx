@@ -28,9 +28,12 @@ type AdminDashboardProps = {
     monthlyTokenCollection: number;
     monthlyTokenServiceCharge: number;
     monthlyTokenSparesAmount: number;
-    pendingCollection: number;
-    pendingServiceCharge: number;
-    pendingSparesAmount: number;
+    pendingJobCollection: number;
+    pendingJobServiceCharge: number;
+    pendingJobSparesAmount: number;
+    pendingTokenCollection: number;
+    pendingTokenServiceCharge: number;
+    pendingTokenSparesAmount: number;
     readyForPickup: Array<{
       id: string;
       kind?: "job" | "token";
@@ -64,7 +67,7 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
           label="Today · Tokens"
           value={formatCurrency(data.todayTokenCollection)}
           subtext={`Service ${formatCurrency(data.todayTokenServiceCharge)} · Spares ${formatCurrency(data.todayTokenSparesAmount)}`}
-          valueClassName="text-emerald-800"
+          valueClassName="text-blue-700"
         />
         <StatCard
           label="Month · Jobs"
@@ -76,13 +79,19 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
           label="Month · Tokens"
           value={formatCurrency(data.monthlyTokenCollection)}
           subtext={`Service ${formatCurrency(data.monthlyTokenServiceCharge)} · Spares ${formatCurrency(data.monthlyTokenSparesAmount)}`}
-          valueClassName="text-emerald-800"
+          valueClassName="text-blue-700"
         />
         <StatCard
-          label="Pending Collection"
-          value={formatCurrency(data.pendingCollection)}
-          subtext={`Service ${formatCurrency(data.pendingServiceCharge)} · Spares ${formatCurrency(data.pendingSparesAmount)} · Ready, not delivered`}
+          label="Pending · Jobs"
+          value={formatCurrency(data.pendingJobCollection)}
+          subtext={`Service ${formatCurrency(data.pendingJobServiceCharge)} · Spares ${formatCurrency(data.pendingJobSparesAmount)} · Ready, not delivered`}
           valueClassName="text-amber-800"
+        />
+        <StatCard
+          label="Pending · Tokens"
+          value={formatCurrency(data.pendingTokenCollection)}
+          subtext={`Service ${formatCurrency(data.pendingTokenServiceCharge)} · Spares ${formatCurrency(data.pendingTokenSparesAmount)} · Ready, not delivered`}
+          valueClassName="text-blue-700"
         />
       </div>
 
